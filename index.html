@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FF4D00" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GYM TRACKER" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <title>GYM TRACKER</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: #0a0a0a; color: #f0f0f0; font-family: 'DM Mono', 'Courier New', monospace; overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #111; }
+    ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
+
+    :root { --accent: #FF4D00; }
+
+    /* HEADER */
+    #header {
+      background: #111;
+      border-bottom: 3px solid var(--accent);
+      padding: 16px 16px 12px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    #header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    #app-title { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 4px; color: var(--accent); }
+    #week-info { font-size: 10px; color: #555; letter-spacing: 2px; margin-top: 2px; }
+    #next-week-btn {
+      background: transparent; border: 1px solid var(--accent); color: var(--accent);
+      padding: 5px 12px; font-size: 10px; letter-spacing: 2px; cursor: pointer;
+      font-family: inherit; border-radius: 3px;
+    }
+    #week-progress-bar { height: 3px; background: #222; border-radius: 2px; margin-bottom: 12px; }
+    #week-progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s ease; width: 0%; }
+
+    /* DAY TABS */
+    #day-tabs { display: flex; gap: 6px; }
+    .day-tab {
+      flex: 1; padding: 10px 4px 8px; border: none; border-radius: 6px;
+      font-size: 10px; font-weight: bold; letter-spacing: 1px;
+      font-family: inherit; cursor: pointer; position: relative; overflow: hidden;
+      background: #1a1a1a; color: #555; transition: all 0.2s;
+    }
+    .day-tab.active { color: #000; }
+    .day-tab .opt-label { font-size: 8px; opacity: 0.7; margin-top: 2px; display: block; }
+    .day-tab .tab-done { font-size: 9px; margin-top: 2px; display: block; }
+    .day-progress-bar {
+      position: absolute; bottom: 0; left: 0; height: 3px;
+      background: var(--accent); opacity: 0.6; transition: width 0.3s;
+    }
+
+    /* DAY CONTENT */
+    #day-content { padding: 0 0 80px; }
+
+    /* DAY HEADER */
+    #day-header { padding: 20px 16px 12px; }
+    #day-title { font-family: 'Bebas Neue', sans-serif; font-size: 38px; letter-spacing: 6px; color: var(--accent); line-height: 1; }
+    #day-subtitle { font-size: 10px; color: #444; letter-spacing: 3px; margin-top: 4px; }
+    #day-progress-wrap { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+    #day-progress-bar { flex: 1; height: 6px; background: #1a1a1a; border-radius: 3px; }
+    #day-progress-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; width: 0%; }
+    #day-count { font-size: 12px; color: var(--accent); min-width: 50px; text-align: right; }
+    #completed-msg {
+      margin: 10px 16px 0; padding: 10px 16px;
+      border-radius: 6px; font-size: 11px; letter-spacing: 2px;
+      text-align: center; display: none;
+    }
+
+    /* EXERCISES */
+    #exercises { padding: 0 16px; }
+    .ex-row {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 14px 0; border-bottom: 1px solid #1a1a1a; cursor: pointer;
+      transition: transform 0.2s, opacity 0.25s;
+    }
+    .ex-row:active { transform: scale(0.98); }
+    .ex-row.done { opacity: 0.4; }
+    .check-box {
+      width: 24px; height: 24px; border-radius: 4px; flex-shrink: 0; margin-top: 2px;
+      border: 2px solid #333; background: transparent;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .check-box.checked { background: var(--accent); border-color: var(--accent); }
+    .check-tick { color: #000; font-size: 13px; font-weight: bold; display: none; }
+    .check-box.checked .check-tick { display: block; }
+    .ex-body { flex: 1; }
+    .ex-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .ex-name { font-size: 14px; font-weight: 500; color: #eee; transition: color 0.2s; }
+    .ex-row.done .ex-name { text-decoration: line-through; color: #333; }
+    .ex-sets {
+      font-size: 11px; color: var(--accent); background: transparent;
+      border: 1px solid var(--accent); padding: 2px 7px; border-radius: 3px;
+      letter-spacing: 1px; flex-shrink: 0; margin-left: 8px; opacity: 0.8;
+    }
+    .ex-meta { display: flex; gap: 10px; margin-top: 5px; align-items: center; flex-wrap: wrap; }
+    .ex-rest { font-size: 10px; color: #444; }
+    .ex-tip { font-size: 10px; color: #2a2a2a; font-style: italic; }
+    .ex-link {
+      display: inline-block; margin-top: 6px;
+      font-size: 10px; color: var(--accent); letter-spacing: 1px;
+      text-decoration: none; opacity: 0.6;
+    }
+    .ex-num { font-size: 10px; color: #222; flex-shrink: 0; padding-top: 4px; }
+
+    /* RESET & TIPS */
+    #reset-wrap { padding: 20px 16px 0; text-align: center; }
+    #reset-btn {
+      background: transparent; border: 1px solid #222; color: #333;
+      padding: 8px 20px; font-size: 10px; letter-spacing: 2px;
+      cursor: pointer; font-family: inherit; border-radius: 3px;
+    }
+    #tips {
+      margin: 20px 16px 0; padding: 14px; background: #111;
+      border-left: 3px solid var(--accent);
+    }
+    #tips-title { font-size: 9px; color: var(--accent); letter-spacing: 3px; margin-bottom: 8px; }
+    #tips-body { font-size: 11px; color: #444; line-height: 1.9; }
+
+    .slide-in { animation: slideIn 0.3s ease; }
+    @keyframes slideIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <div id="header-top">
+    <div>
+      <div id="app-title">GYM TRACKER</div>
+      <div id="week-info">SEMANA 1 · 0% COMPLETADO</div>
+    </div>
+    <button id="next-week-btn">SEMANA 2 →</button>
+  </div>
+  <div id="week-progress-bar"><div id="week-progress-fill"></div></div>
+  <div id="day-tabs"></div>
+</div>
+
+<div id="day-content">
+  <div id="day-header">
+    <div id="day-title"></div>
+    <div id="day-subtitle"></div>
+    <div id="day-progress-wrap">
+      <div id="day-progress-bar"><div id="day-progress-fill"></div></div>
+      <div id="day-count"></div>
+    </div>
+    <div id="completed-msg"></div>
+  </div>
+  <div id="exercises"></div>
+  <div id="reset-wrap"><button id="reset-btn">RESETEAR DÍA</button></div>
+  <div id="tips">
+    <div id="tips-title">RECORDATORIO</div>
+    <div id="tips-body">
+      · Proteína mínima: 185g/día<br>
+      · Calorías: no bajar de 1.900 kcal<br>
+      · Hidratación: 2.5L de agua<br>
+      · Dormir 7-8 horas para recuperar
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS = [
+  {
+    id: "lunes", label: "LUN", fullLabel: "LUNES", theme: "#FF4D00",
+    subtitle: "PECHO · ESPALDA · CARDIO",
+    exercises: [
+      { id:"l1", name:"Press Banca", sets:"4x10-12", rest:"90s", tip:"Baja controlado, empuja explosivo", link:"https://musclewiki.com/barbell/male/chest/barbell-bench-press/" },
+      { id:"l2", name:"Jalón al Pecho", sets:"4x10-12", rest:"75s", tip:"Lleva la barra a la parte alta del pecho", link:"https://musclewiki.com/cable/male/lats/cable-pulldown/" },
+      { id:"l3", name:"Press Inclinado Mancuernas", sets:"4x10-12", rest:"75s", tip:"45° de inclinación, codos a 75°", link:"https://musclewiki.com/dumbbell/male/chest/dumbbell-incline-bench-press/" },
+      { id:"l4", name:"Remo en Polea Baja", sets:"4x12", rest:"75s", tip:"Pecho erguido, tira hacia el ombligo", link:"https://musclewiki.com/cable/male/middle-back/cable-seated-row/" },
+      { id:"l5", name:"Aperturas en Polea", sets:"3x15", rest:"60s", tip:"Mantén leve flexión en los codos", link:"https://musclewiki.com/cable/male/chest/cable-fly/" },
+      { id:"l6", name:"Face Pull", sets:"3x15", rest:"60s", tip:"Tira hacia la cara, codos altos", link:"https://musclewiki.com/cable/male/shoulders/cable-face-pull/" },
+      { id:"l7", name:"HIIT Final — Bici/Cinta", sets:"12 min", rest:"—", tip:"40s fuerte / 20s suave. Sin excusas.", link:null },
+    ]
+  },
+  {
+    id: "martes", label: "MAR", fullLabel: "MARTES", theme: "#00C2FF",
+    subtitle: "PIERNAS · CORE",
+    exercises: [
+      { id:"m1", name:"Sentadilla Libre", sets:"5x8-10", rest:"120s", tip:"Rodillas alineadas, profundidad total", link:"https://musclewiki.com/barbell/male/quads/barbell-squat/" },
+      { id:"m2", name:"Prensa", sets:"4x12", rest:"90s", tip:"Pies a la anchura de hombros, no bloquees rodillas", link:"https://musclewiki.com/machine/male/quads/machine-leg-press/" },
+      { id:"m3", name:"Peso Muerto Rumano", sets:"4x10", rest:"90s", tip:"Espalda recta, bisagra de cadera", link:"https://musclewiki.com/barbell/male/hamstrings/barbell-romanian-deadlift/" },
+      { id:"m4", name:"Curl Femoral", sets:"3x15", rest:"60s", tip:"Contrae en la parte alta del movimiento", link:"https://musclewiki.com/machine/male/hamstrings/machine-lying-leg-curl/" },
+      { id:"m5", name:"Extensión Cuádriceps", sets:"3x15", rest:"60s", tip:"Pausa 1 segundo arriba", link:"https://musclewiki.com/machine/male/quads/machine-leg-extension/" },
+      { id:"m6", name:"Pantorrillas de Pie", sets:"4x20", rest:"45s", tip:"Rango completo, pausa arriba y abajo", link:"https://musclewiki.com/machine/male/calves/machine-standing-calf-raise/" },
+      { id:"m7", name:"Plancha", sets:"4x60s", rest:"45s", tip:"Glúteos apretados, no dejes caer las caderas", link:"https://musclewiki.com/bodyweight/male/abdominals/plank/" },
+      { id:"m8", name:"Crunch en Polea", sets:"4x15", rest:"45s", tip:"Contrae el abdomen, no el cuello", link:"https://musclewiki.com/cable/male/abdominals/cable-crunch/" },
+      { id:"m9", name:"Russian Twist con Peso", sets:"3x20", rest:"45s", tip:"Pies elevados para más intensidad", link:"https://musclewiki.com/bodyweight/male/abdominals/russian-twist/" },
+    ]
+  },
+  {
+    id: "miercoles", label: "MIÉ", fullLabel: "MIÉRCOLES", theme: "#FFD700",
+    subtitle: "HOMBROS · BRAZOS · CARDIO",
+    exercises: [
+      { id:"x1", name:"Press Militar con Barra", sets:"4x10", rest:"90s", tip:"No arquees la espalda lumbar", link:"https://musclewiki.com/barbell/male/shoulders/barbell-overhead-press/" },
+      { id:"x2", name:"Elevaciones Laterales", sets:"4x15", rest:"60s", tip:"Codos ligeramente flexionados, sube hasta 90°", link:"https://musclewiki.com/dumbbell/male/shoulders/dumbbell-lateral-raise/" },
+      { id:"x3", name:"Pájaros", sets:"3x15", rest:"60s", tip:"Tronco paralelo al suelo, sin balancear", link:"https://musclewiki.com/dumbbell/male/shoulders/dumbbell-bent-over-reverse-fly/" },
+      { id:"x4", name:"Curl con Barra", sets:"4x10-12", rest:"75s", tip:"No balancees el torso, supinación total", link:"https://musclewiki.com/barbell/male/biceps/barbell-curl/" },
+      { id:"x5", name:"Curl Martillo", sets:"3x12", rest:"60s", tip:"Trabaja el braquial y antebrazo", link:"https://musclewiki.com/dumbbell/male/biceps/dumbbell-hammer-curl/" },
+      { id:"x6", name:"Extensión Tríceps Polea", sets:"4x12", rest:"60s", tip:"Codos pegados al cuerpo, extiende completo", link:"https://musclewiki.com/cable/male/triceps/cable-tricep-pushdown/" },
+      { id:"x7", name:"Fondos en Paralelas", sets:"3x12", rest:"75s", tip:"Inclínate ligeramente al frente para pecho", link:"https://musclewiki.com/bodyweight/male/chest/parallel-bar-dip/" },
+      { id:"x8", name:"HIIT Final — Elíptica/Cinta", sets:"12 min", rest:"—", tip:"40s fuerte / 20s suave. ¡Termina fuerte!", link:null },
+    ]
+  },
+  {
+    id: "jueves", label: "JUE", fullLabel: "JUEVES", theme: "#00E676",
+    subtitle: "CARDIO · CORE (OPCIONAL)",
+    exercises: [
+      { id:"j1", name:"Cardio Moderado", sets:"40 min", rest:"—", tip:"Bici, cinta o elíptica. FC 130-150 bpm", link:null },
+      { id:"j2", name:"Plancha con Elevación de Brazos", sets:"3x45s", rest:"45s", tip:"Alterna brazos sin rotar caderas", link:"https://musclewiki.com/bodyweight/male/abdominals/plank/" },
+      { id:"j3", name:"Mountain Climbers", sets:"3x30", rest:"45s", tip:"Caderas bajas, ritmo controlado", link:"https://musclewiki.com/bodyweight/male/abdominals/mountain-climber/" },
+      { id:"j4", name:"Crunch en Polea", sets:"3x15", rest:"45s", tip:"Contrae al máximo en cada rep", link:"https://musclewiki.com/cable/male/abdominals/cable-crunch/" },
+      { id:"j5", name:"Russian Twist con Peso", sets:"3x20", rest:"45s", tip:"Pies elevados, peso en ambas manos", link:"https://musclewiki.com/bodyweight/male/abdominals/russian-twist/" },
+    ]
+  },
+];
+
+const STORAGE_KEY = "gym_tracker_v2";
+let state = { checked: {}, weekNum: 1 };
+let activeDay = "lunes";
+
+function loadState() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (s) state = JSON.parse(s);
+  } catch(e) {}
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function dayKey(dayId, exId) {
+  return `w${state.weekNum}_${dayId}_${exId}`;
+}
+
+function isChecked(dayId, exId) {
+  return !!state.checked[dayKey(dayId, exId)];
+}
+
+function dayProgress(dayId) {
+  const day = DAYS.find(d => d.id === dayId);
+  const done = day.exercises.filter(ex => isChecked(dayId, ex.id)).length;
+  return { done, total: day.exercises.length, pct: Math.round(done / day.exercises.length * 100) };
+}
+
+function weekProgress() {
+  let total = 0, done = 0;
+  DAYS.forEach(d => d.exercises.forEach(ex => {
+    total++;
+    if (isChecked(d.id, ex.id)) done++;
+  }));
+  return total ? Math.round(done / total * 100) : 0;
+}
+
+function setAccent(color) {
+  document.documentElement.style.setProperty('--accent', color);
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', color);
+}
+
+function renderTabs() {
+  const container = document.getElementById('day-tabs');
+  container.innerHTML = '';
+  DAYS.forEach(d => {
+    const { pct, done, total } = dayProgress(d.id);
+    const isActive = d.id === activeDay;
+    const btn = document.createElement('button');
+    btn.className = 'day-tab' + (isActive ? ' active' : '');
+    btn.style.background = isActive ? d.theme : '#1a1a1a';
+    btn.innerHTML = `
+      <span>${d.label}</span>
+      ${d.id === 'jueves' ? '<span class="opt-label">OPC</span>' : ''}
+      ${pct === 100 ? '<span class="tab-done">✓</span>' : ''}
+      ${pct > 0 && pct < 100 ? `<div class="day-progress-bar" style="width:${pct}%; background:${isActive ? '#000' : d.theme}"></div>` : ''}
+    `;
+    btn.onclick = () => { activeDay = d.id; render(); };
+    container.appendChild(btn);
+  });
+}
+
+function renderWeekHeader() {
+  const pct = weekProgress();
+  document.getElementById('week-info').textContent = `SEMANA ${state.weekNum} · ${pct}% COMPLETADO`;
+  document.getElementById('next-week-btn').textContent = `SEMANA ${state.weekNum + 1} →`;
+  document.getElementById('week-progress-fill').style.width = pct + '%';
+}
+
+function renderDayContent() {
+  const day = DAYS.find(d => d.id === activeDay);
+  setAccent(day.theme);
+
+  document.getElementById('day-title').textContent = day.fullLabel;
+  document.getElementById('day-subtitle').textContent = day.subtitle;
+
+  const { done, total, pct } = dayProgress(activeDay);
+  document.getElementById('day-progress-fill').style.width = pct + '%';
+  document.getElementById('day-progress-fill').style.background = day.theme;
+  document.getElementById('day-progress-fill').style.boxShadow = pct > 0 ? `0 0 10px ${day.theme}80` : 'none';
+  document.getElementById('day-count').textContent = `${done}/${total}`;
+
+  const msg = document.getElementById('completed-msg');
+  if (pct === 100) {
+    msg.style.display = 'block';
+    msg.style.background = day.theme + '15';
+    msg.style.border = `1px solid ${day.theme}40`;
+    msg.style.color = day.theme;
+    msg.textContent = '🔥 SESIÓN COMPLETADA · EXCELENTE TRABAJO';
+  } else {
+    msg.style.display = 'none';
+  }
+
+  const container = document.getElementById('exercises');
+  container.innerHTML = '';
+
+  day.exercises.forEach((ex, i) => {
+    const done = isChecked(activeDay, ex.id);
+    const row = document.createElement('div');
+    row.className = 'ex-row' + (done ? ' done' : '');
+    row.innerHTML = `
+      <div class="check-box ${done ? 'checked' : ''}">
+        <span class="check-tick">✓</span>
+      </div>
+      <div class="ex-body">
+        <div class="ex-top">
+          <span class="ex-name">${ex.name}</span>
+          <span class="ex-sets">${ex.sets}</span>
+        </div>
+        <div class="ex-meta">
+          ${ex.rest !== '—' ? `<span class="ex-rest">⏱ ${ex.rest}</span>` : ''}
+          <span class="ex-tip">${ex.tip}</span>
+        </div>
+        ${ex.link ? `<a class="ex-link" href="${ex.link}" target="_blank" rel="noreferrer">VER EJERCICIO →</a>` : ''}
+      </div>
+      <div class="ex-num">${String(i+1).padStart(2,'0')}</div>
+    `;
+    row.onclick = (e) => {
+      if (e.target.tagName === 'A') return;
+      const key = dayKey(activeDay, ex.id);
+      state.checked[key] = !state.checked[key];
+      saveState();
+      render();
+    };
+    container.appendChild(row);
+  });
+
+  document.getElementById('day-content').classList.remove('slide-in');
+  void document.getElementById('day-content').offsetWidth;
+  document.getElementById('day-content').classList.add('slide-in');
+}
+
+function render() {
+  renderWeekHeader();
+  renderTabs();
+  renderDayContent();
+}
+
+document.getElementById('next-week-btn').onclick = () => {
+  state.weekNum++;
+  saveState();
+  render();
+};
+
+document.getElementById('reset-btn').onclick = () => {
+  const day = DAYS.find(d => d.id === activeDay);
+  day.exercises.forEach(ex => delete state.checked[dayKey(activeDay, ex.id)]);
+  saveState();
+  render();
+};
+
+loadState();
+render();
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js');
+}
+</script>
+</body>
+</html>
